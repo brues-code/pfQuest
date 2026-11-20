@@ -2103,9 +2103,8 @@ pfServerScan:Hide()
 -- server, success=false means it doesn't (the DLL turns the server's "no
 -- such item" reply into a false result -- see ClassicAPI item/Data.cpp).
 -- This replaces the old ItemRefTooltip probing + RETRIEVING_ITEM_INFO retry
--- heuristic. We keep at most `window` requests in flight, comfortably under
--- ClassicAPI's kMaxPending (512), so RequestLoadItemDataByID is never
--- refused for lack of room.
+-- heuristic. We keep at most `window` requests in flight, so the scan never
+-- floods the request queue.
 pfServerScan.scanID = 1
 pfServerScan.max = 100000
 pfServerScan.window = 100
@@ -2131,17 +2130,7 @@ local function ScanRefill()
     else
       pfServerScan.scanPending[id] = true
       pfServerScan.inflight = pfServerScan.inflight + 1
-      local accepted = C_Item.RequestLoadItemDataByID(id)
-      if not accepted then
-        -- ClassicAPI's pending set is momentarily full; undo bookkeeping
-        -- (unless a synchronous result already cleared it) and let the next
-        -- pump retry this id once outstanding results drain.
-        if pfServerScan.scanPending[id] then
-          pfServerScan.scanPending[id] = nil
-          pfServerScan.inflight = pfServerScan.inflight - 1
-        end
-        break
-      end
+      C_Item.RequestLoadItemDataByID(id)
       pfServerScan.scanID = id + 1
     end
   end
