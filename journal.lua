@@ -41,8 +41,28 @@ local function OnEnter()
 end
 
 local function OnLeave()
+  -- the remove button is a child of the row: moving onto it fires this OnLeave
+  -- while the cursor is still inside the row. A hidden row (journal closed,
+  -- entry removed) keeps its geometry, so always clear it.
+  if this:IsVisible() and MouseIsOver(this) then
+    return
+  end
+
   this.remove:Hide()
   this.bg:Hide()
+  GameTooltip:Hide()
+end
+
+local function RemoveOnLeave()
+  -- leaving the remove button clears the hover state only once the cursor is
+  -- outside the row as well, or the row is no longer visible
+  local entry = this.entry
+  if entry:IsVisible() and MouseIsOver(entry) then
+    return
+  end
+
+  this:Hide()
+  entry.bg:Hide()
   GameTooltip:Hide()
 end
 
@@ -65,6 +85,7 @@ end
 local function RemoveOnClick()
   if this.entry.id then
     pfQuest_history[this.entry.id] = nil
+    GameTooltip:Hide()
     this.view:ReloadJournal()
   end
 end
@@ -100,6 +121,7 @@ local function CreateEntry(self, index)
   self[index].remove:SetWidth(20)
   self[index].remove:Hide()
   self[index].remove:SetScript("OnClick", RemoveOnClick)
+  self[index].remove:SetScript("OnLeave", RemoveOnLeave)
   self[index].remove.entry = self[index]
   self[index].remove.view = self
   self[index].remove.texture = self[index].remove:CreateTexture("pfQuestionDialogCloseTex")
