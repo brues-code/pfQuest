@@ -41,8 +41,10 @@ local function OnEnter()
 end
 
 local function OnLeave()
-  -- la croix est enfant de la ligne : si la souris est encore dans la ligne, on ne cache rien
-  if MouseIsOver(this) then
+  -- the remove button is a child of the row: moving onto it fires this OnLeave
+  -- while the cursor is still inside the row. A hidden row (journal closed,
+  -- entry removed) keeps its geometry, so always clear it.
+  if this:IsVisible() and MouseIsOver(this) then
     return
   end
 
@@ -52,9 +54,10 @@ local function OnLeave()
 end
 
 local function RemoveOnLeave()
-  -- quand on quitte la croix, on ne cache tout que si la souris sort aussi de la ligne
+  -- leaving the remove button clears the hover state only once the cursor is
+  -- outside the row as well, or the row is no longer visible
   local entry = this.entry
-  if MouseIsOver(entry) then
+  if entry:IsVisible() and MouseIsOver(entry) then
     return
   end
 
@@ -137,7 +140,7 @@ local function UpdateEntry(self, index)
     self[index]:Show()
   elseif self[index].id then
     local qid = tonumber(self[index].id) or UNKNOWN
-    local name = pfDB["quests"]["loc"][self[index].id] and pfDB["quests"]["loc"][self[index].id]["T"] or self[index].id
+    local name = pfDatabase:GetQuestText(self[index].id, "T") or self[index].id
     local log = pfQuest_history[self[index].id][1]
     local level = pfQuest_history[self[index].id][2]
     self[index].text:SetText(
