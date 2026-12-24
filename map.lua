@@ -1169,17 +1169,6 @@ function pfMap:UpdateNode(frame, node, color, obj, distance)
       local texture = (frame.title and pfQuest.icons[frame.title]) or frame.icon
       frame.pic:SetTexture(texture)
       frame.pic:Show()
-
-      if obj == "minimap" then
-        local halfsize = pfMap.drawlayer:GetWidth() / 2
-        local fade_range = frame.fade_range or 8
-        local fade_in = halfsize / 100 * (fade_range - 4)
-        local fade_out = halfsize / 100 * (fade_range + 4)
-        local alpha = ((distance or fade_out) - fade_in) / (fade_out - fade_in)
-        alpha = math.max(alpha, 0)
-        alpha = math.min(alpha, 1)
-        frame.pic:SetAlpha(alpha)
-      end
     else
       frame.pic:Hide()
     end
@@ -1194,6 +1183,19 @@ function pfMap:UpdateNode(frame, node, color, obj, distance)
       frame.tex:SetTexture(TEX_NODE)
       frame.tex:SetVertexColor(r, g, b, 1)
     end
+  end
+
+  -- fade minimap icons out near the player on every update: the block above
+  -- only runs when the node changes, and minimap pins get reused
+  if obj == "minimap" and not frame.texture and frame.pic:IsShown() then
+    local halfsize = pfMap.drawlayer:GetWidth() / 2
+    local fade_range = frame.fade_range or 8
+    local fade_in = halfsize / 100 * (fade_range - 4)
+    local fade_out = halfsize / 100 * (fade_range + 4)
+    local alpha = ((distance or fade_out) - fade_in) / (fade_out - fade_in)
+    alpha = math.max(alpha, 0)
+    alpha = math.min(alpha, 1)
+    frame.pic:SetAlpha(alpha)
   end
 
   if frame.updateLayer then
